@@ -53,6 +53,12 @@ def add_inventory(payload: BloodInventoryCreate, current_user: User = Depends(ge
     if not bb:
         raise HTTPException(status_code=404, detail="Blood bank profile not found.")
 
+    if bb.verification_status != "VERIFIED":
+        raise HTTPException(
+            status_code=403,
+            detail="Blood Bank account is PENDING verification. Only VERIFIED blood banks can manage inventory."
+        )
+
     item = BloodInventory(
         blood_bank_id=bb.id,
         blood_group=payload.blood_group,

@@ -1,28 +1,28 @@
-from fastapi import FastAPI
+import os
+from fastapi import FastAPI, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
-from backend.app.database import engine, Base
-from backend.app.seed import seed_backend_db
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+
+from backend.app.config import CORS_ORIGINS, ENVIRONMENT
+from backend.app.database import get_db
 from backend.app.routers import (
     auth, emergency_board, donor, hospital,
     blood_bank, admin, matching, analytics, notifications
 )
 
-# Initialize Database Schema & Seed Data
-Base.metadata.create_all(bind=engine)
-seed_backend_db()
-
 app = FastAPI(
     title="LifeLink API - Emergency Blood Management Platform",
-    description="Backend API supporting Donors, Hospitals, Blood Banks, and Admin workflows.",
+    description="Production REST API connecting Donors, Hospitals, Blood Banks, and Administrators.",
     version="2.0.0"
 )
 
-# Configure CORS Middleware
+# Configure CORS Middleware with explicit allowed origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["*"],
 )
 
@@ -37,15 +37,32 @@ app.include_router(matching.router)
 app.include_router(analytics.router)
 app.include_router(notifications.router)
 
-@app.get("/")
+@app.get("/", tags=["System"])
 def root():
     return {
         "status": "online",
         "service": "LifeLink Emergency Blood Management System API",
-        "docs_url": "/docs",
-        "version": "2.0.0"
+        "version": "2.0.0",
+        "environment": ENVIRONMENT,
+        "docs_url": "/docs"
+    }
+
+@app.get("/health", tags=["System"])
+def health_check(db: Session = Depends(get_db)):
+    """Health check validating application and database connectivity."""
+    try:
+        db.execute(text("SELECT 1"))
+        db_status = "healthy"
+    except Exception as e:
+        db_status = f"unhealthy: {str(e)}"
+
+    return {
+        "status": "healthy" if db_status == "healthy" else "degraded",
+        "database": db_status,
+        "environment": ENVIRONMENT
     }
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("backend.app.main:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run("backend.app.main:app", host="0.0.0.0", port=port, reload=True)

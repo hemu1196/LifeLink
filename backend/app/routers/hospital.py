@@ -142,15 +142,27 @@ def get_hospital_donor_responses(current_user: User = Depends(get_current_user),
 
 @router.put("/responses/{response_id}/status")
 def update_response_status(response_id: int, payload: ResponseStatusUpdate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    hospital = db.query(Hospital).filter(Hospital.user_id == current_user.id).first()
+    if not hospital:
+        raise HTTPException(status_code=403, detail="Hospital account profile required.")
+
     resp = db.query(DonorResponse).filter(DonorResponse.id == response_id).first()
     if not resp:
         raise HTTPException(status_code=404, detail="Donor response not found.")
 
-    hospital = db.query(Hospital).filter(Hospital.user_id == current_user.id).first()
-    resp.status = payload.status.upper()
+    # Strict authorization: verify that this hospital owns the blood request
+    if not resp.request or resp.request.hospital_id != hospital.id:
+        raise HTTPException(status_code=403, detail="Not authorized to manage responses for this request.")
 
-    # If status is COMPLETED, record donation and update donor's last donation date
-    if payload.status.upper() == "COMPLETED":
+    new_status = payload.status.upper()
+    valid_statuses = ["INTERESTED", "ACCEPTED", "CONTACTED", "DECLINED", "COMPLETED"]
+    if new_status not in valid_statuses:
+        raise HTTPException(status_code=400, detail=f"Invalid response status. Allowed: {', '.join(valid_statuses)}")
+
+    resp.status = new_status
+
+    # If status is COMPLETED, record donation and update donor's last donation date & request units fulfilled
+    if new_status == "COMPLETED":
         today_str = datetime.now().strftime("%Y-%m-%d")
         donation = Donation(
             donor_id=resp.donor_id,
@@ -165,6 +177,12 @@ def update_response_status(response_id: int, payload: ResponseStatusUpdate, curr
         if donor:
             donor.last_donation = today_str
 
+        # Update request fulfilled units
+        if resp.request:
+            resp.request.units_fulfilled = (resp.request.units_fulfilled or 0) + 1
+            if resp.request.units_fulfilled >= resp.request.units_required:
+                resp.request.status = "FULFILLED"
+
         # Notify donor user
         if donor and donor.user_id:
             notif = Notification(
@@ -174,7 +192,7 @@ def update_response_status(response_id: int, payload: ResponseStatusUpdate, curr
             )
             db.add(notif)
 
-    elif payload.status.upper() == "ACCEPTED":
+    elif new_status == "ACCEPTED":
         donor = db.query(Donor).filter(Donor.id == resp.donor_id).first()
         if donor and donor.user_id:
             notif = Notification(

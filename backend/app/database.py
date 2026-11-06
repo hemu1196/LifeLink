@@ -1,20 +1,28 @@
-import os
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import declarative_base, sessionmaker
+from backend.app.config import DATABASE_URL
 
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lifelink.db")
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{DB_PATH}"
+# Configure engine options based on dialect
+connect_args = {}
+engine_kwargs = {"pool_pre_ping": True}
 
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
-)
+if DATABASE_URL.startswith("sqlite"):
+    connect_args["check_same_thread"] = False
+    engine = create_engine(DATABASE_URL, connect_args=connect_args)
+else:
+    # PostgreSQL production-grade pool settings
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_size=10,
+        max_overflow=20,
+    )
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
 Base = declarative_base()
 
 def get_db():
-    """Dependency to provide DB session per request."""
+    """Dependency to provide DB session per request with guaranteed cleanup."""
     db = SessionLocal()
     try:
         yield db
