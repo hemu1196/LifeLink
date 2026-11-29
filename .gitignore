@@ -11,4 +11,5 @@ __pycache__/
 # Environment & Build artifacts
 .env
 dist/
+.pytest_cache/
 .DS_Store

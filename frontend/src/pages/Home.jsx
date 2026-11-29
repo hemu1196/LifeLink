@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { emergencyBoardAPI } from '../services/api';
 import { EmergencyCard } from '../components/EmergencyCard';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { DonorAwarenessSection } from '../components/DonorAwarenessSection';
+import { FAQSection } from '../components/FAQSection';
 import { Flame, RefreshCw, Search, Filter, ShieldAlert, Heart, Building2, MapPin } from 'lucide-react';
 
 export const Home = () => {
@@ -255,6 +257,12 @@ export const Home = () => {
           ))}
         </div>
       )}
+
+      {/* Donor Education & Component Compatibility */}
+      <DonorAwarenessSection />
+
+      {/* Frequently Asked Questions */}
+      <FAQSection />
     </div>
   );
 };

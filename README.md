@@ -7,7 +7,7 @@
 [![React](https://img.shields.io/badge/React-18.2+-61DAFB.svg?logo=react)](https://react.dev)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791.svg?logo=postgresql)](https://www.postgresql.org/)
 [![Security: Argon2id](https://img.shields.io/badge/Password%20Hashing-Argon2id-critical.svg)](https://www.rfc-editor.org/rfc/rfc9106)
-[![Tests: Pytest](https://img.shields.io/badge/Tests-15%20Passed%20(100%25)-success.svg)](https://docs.pytest.org/)
+[![Tests: Pytest](https://img.shields.io/badge/Tests-16%20Passed%20(100%25)-success.svg)](https://docs.pytest.org/)
 
 ---
 
@@ -202,6 +202,7 @@ PYTHONPATH=. python3 -m pytest backend/tests -v
 
 **Verification Results:**
 ```text
+backend/tests/test_e2e_full_lifecycle.py::test_complete_18_step_lifecycle PASSED
 backend/tests/test_phase1_security.py::test_argon2_hashing_and_verification PASSED
 backend/tests/test_phase1_security.py::test_jwt_token_generation_and_validation PASSED
 backend/tests/test_phase1_security.py::test_health_check_endpoint PASSED
@@ -218,7 +219,7 @@ backend/tests/test_phase2_business_logic.py::test_inventory_reservation_workflow
 backend/tests/test_phase2_business_logic.py::test_donor_respond_and_donation_completion PASSED
 backend/tests/test_phase2_business_logic.py::test_audit_logs_recorded_and_retrievable PASSED
 
-======================== 15 passed in 0.73s (100%) ========================
+======================== 16 passed in 1.13s (100%) ========================
 ```
 
 Verify frontend build:

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { User, Building2, Droplet, Shield, KeyRound, AlertCircle } from 'lucide-react';
+import { User, Building2, Droplet, Shield, AlertCircle, ShieldCheck, HeartHandshake, CheckCircle2 } from 'lucide-react';
 
 export const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [role, setRole] = useState('donor');
   const [email, setEmail] = useState('');
@@ -15,162 +16,217 @@ export const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!email || !password) {
+      setError('Please enter both your email address and password.');
+      return;
+    }
+
     setError(null);
     setSubmitting(true);
     try {
       const res = await login(email, password, role);
-      if (res.role === 'donor') navigate('/donor/dashboard');
-      else if (res.role === 'hospital') navigate('/hospital/dashboard');
-      else if (res.role === 'blood_bank') navigate('/blood-bank/dashboard');
-      else if (res.role === 'admin') navigate('/admin/dashboard');
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Login failed. Please check credentials.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+      const destination = location.state?.from?.pathname;
 
-  const handleDemoLogin = async (demoEmail, demoPassword, demoRole) => {
-    setError(null);
-    setSubmitting(true);
-    try {
-      const res = await login(demoEmail, demoPassword, demoRole);
-      if (res.role === 'donor') navigate('/donor/dashboard');
-      else if (res.role === 'hospital') navigate('/hospital/dashboard');
-      else if (res.role === 'blood_bank') navigate('/blood-bank/dashboard');
-      else if (res.role === 'admin') navigate('/admin/dashboard');
+      if (destination) {
+        navigate(destination, { replace: true });
+      } else if (res.role === 'donor') {
+        navigate('/donor/dashboard');
+      } else if (res.role === 'hospital') {
+        navigate('/hospital/dashboard');
+      } else if (res.role === 'blood_bank') {
+        navigate('/blood-bank/dashboard');
+      } else if (res.role === 'admin') {
+        navigate('/admin/dashboard');
+      } else {
+        navigate('/');
+      }
     } catch (err) {
-      setError(err.response?.data?.detail || 'Demo login failed.');
+      setError(err.response?.data?.detail || 'Authentication failed. Please verify your credentials and selected role.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: '900px', margin: '40px auto', padding: '0 20px' }}>
-      <div style={{ textAlignment: 'center', textAlign: 'center', marginBottom: '30px' }}>
-        <h1 style={{ color: '#DC2626', fontSize: '2.4rem', margin: 0, fontWeight: 800 }}>🩸 Sign In to LifeLink</h1>
-        <p style={{ color: '#64748B', margin: '6px 0 0 0' }}>Connecting Donors • Hospitals • Blood Banks in Real-Time</p>
+    <div style={{ maxWidth: '880px', margin: '40px auto', padding: '0 20px' }}>
+      <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+        <h1 style={{ color: '#DC2626', fontSize: '2.4rem', margin: 0, fontWeight: 900 }}>🩸 Sign In to LifeLink</h1>
+        <p style={{ color: '#64748B', margin: '6px 0 0 0', fontSize: '1.05rem' }}>
+          Smart Blood Donor, Hospital & Emergency Blood Management System
+        </p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '30px', alignItems: 'start' }}>
         {/* Main Login Form */}
-        <div style={{ backgroundColor: '#FFFFFF', padding: '28px', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}>
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-            {[
-              { id: 'donor', label: 'Donor', icon: User },
-              { id: 'hospital', label: 'Hospital', icon: Building2 },
-              { id: 'blood_bank', label: 'Blood Bank', icon: Droplet },
-              { id: 'admin', label: 'Admin', icon: Shield },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setRole(tab.id)}
-                  style={{
-                    flex: 1,
-                    padding: '8px 4px',
-                    borderRadius: '8px',
-                    fontWeight: 600,
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '4px',
-                    border: role === tab.id ? '2px solid #DC2626' : '1px solid #CBD5E1',
-                    backgroundColor: role === tab.id ? '#FEF2F2' : '#FFFFFF',
-                    color: role === tab.id ? '#DC2626' : '#64748B'
-                  }}
-                >
-                  <Icon size={16} />
-                  {tab.label}
-                </button>
-              );
-            })}
+        <div style={{
+          backgroundColor: '#FFFFFF',
+          padding: '30px',
+          borderRadius: '16px',
+          border: '1px solid #E2E8F0',
+          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+        }}>
+          <div style={{ marginBottom: '22px' }}>
+            <label style={{ display: 'block', fontWeight: 700, fontSize: '0.85rem', marginBottom: '10px', color: '#1E293B' }}>
+              Select Login Portal:
+            </label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {[
+                { id: 'donor', label: 'Donor', icon: User },
+                { id: 'hospital', label: 'Hospital', icon: Building2 },
+                { id: 'blood_bank', label: 'Blood Bank', icon: Droplet },
+                { id: 'admin', label: 'Admin', icon: Shield },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => { setRole(tab.id); setError(null); }}
+                    style={{
+                      flex: 1,
+                      padding: '10px 4px',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '4px',
+                      border: role === tab.id ? '2px solid #DC2626' : '1px solid #CBD5E1',
+                      backgroundColor: role === tab.id ? '#FEF2F2' : '#FFFFFF',
+                      color: role === tab.id ? '#DC2626' : '#64748B',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <Icon size={16} />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', marginBottom: '6px', color: '#334155' }}>Email Address</label>
+            <div style={{ marginBottom: '18px' }}>
+              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px', color: '#334155' }}>
+                Email Address
+              </label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', boxSizing: 'border-box' }}
               />
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.9rem', marginBottom: '6px', color: '#334155' }}>Password</label>
+            <div style={{ marginBottom: '22px' }}>
+              <label style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '6px', color: '#334155' }}>
+                Password
+              </label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #CBD5E1', boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', boxSizing: 'border-box' }}
               />
             </div>
 
             {error && (
-              <div style={{ padding: '10px', backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', borderRadius: '8px', marginBottom: '16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <AlertCircle size={16} /> {error}
+              <div style={{
+                padding: '12px 14px',
+                backgroundColor: '#FEF2F2',
+                border: '1px solid #FCA5A5',
+                color: '#991B1B',
+                borderRadius: '8px',
+                marginBottom: '18px',
+                fontSize: '0.85rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <AlertCircle size={18} />
+                <span>{error}</span>
               </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              style={{ width: '100%', backgroundColor: '#DC2626', color: 'white', border: 'none', padding: '12px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer', fontSize: '1rem' }}
+              style={{
+                width: '100%',
+                backgroundColor: '#DC2626',
+                color: 'white',
+                border: 'none',
+                padding: '13px',
+                borderRadius: '9px',
+                fontWeight: 700,
+                cursor: submitting ? 'not-allowed' : 'pointer',
+                fontSize: '1rem',
+                boxShadow: '0 2px 4px rgba(220, 38, 38, 0.25)',
+                transition: 'background-color 0.15s ease'
+              }}
             >
-              {submitting ? 'Authenticating...' : `Sign In as ${role.toUpperCase()}`}
+              {submitting ? 'Verifying Credentials...' : `Sign In to ${role === 'blood_bank' ? 'Blood Bank' : role.toUpperCase()}`}
             </button>
           </form>
 
-          <p style={{ textAlign: 'center', margin: '18px 0 0 0', fontSize: '0.9rem', color: '#64748B' }}>
-            Don't have an account? <Link to="/register" style={{ color: '#DC2626', fontWeight: 700, textDecoration: 'none' }}>Register Now</Link>
+          <p style={{ textAlign: 'center', margin: '20px 0 0 0', fontSize: '0.9rem', color: '#64748B' }}>
+            New to LifeLink? <Link to="/register" style={{ color: '#DC2626', fontWeight: 700, textDecoration: 'none' }}>Register an Account</Link>
           </p>
         </div>
 
-        {/* Quick Demo One-Click Login Box */}
-        <div style={{ backgroundColor: '#EFF6FF', padding: '24px', borderRadius: '14px', border: '1px solid #BFDBFE' }}>
-          <h3 style={{ margin: '0 0 8px 0', color: '#1E40AF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <KeyRound size={20} /> One-Click Quick Demo Login
+        {/* Security & System Info Column */}
+        <div style={{
+          backgroundColor: '#F8FAFC',
+          padding: '26px',
+          borderRadius: '16px',
+          border: '1px solid #E2E8F0'
+        }}>
+          <h3 style={{ margin: '0 0 14px 0', color: '#0F172A', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ShieldCheck size={20} color="#DC2626" /> Enterprise Healthcare Security
           </h3>
-          <p style={{ color: '#3B82F6', fontSize: '0.85rem', margin: '0 0 16px 0' }}>Click any button below to immediately log in with preset test accounts:</p>
+          <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.5, margin: '0 0 20px 0' }}>
+            LifeLink operates under strict regulatory safeguards to ensure blood transfusion integrity and patient data privacy.
+          </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <button
-              onClick={() => handleDemoLogin('rahul@gmail.com', 'donor123', 'donor')}
-              style={{ backgroundColor: '#FFFFFF', border: '1px solid #93C5FD', padding: '10px 14px', borderRadius: '8px', fontWeight: 600, color: '#1E3A8A', textAlign: 'left', cursor: 'pointer' }}
-            >
-              👤 Donor: Rahul Verma (O-)
-            </button>
-            <button
-              onClick={() => handleDemoLogin('cityhospital@gmail.com', 'hospital123', 'hospital')}
-              style={{ backgroundColor: '#FFFFFF', border: '1px solid #93C5FD', padding: '10px 14px', borderRadius: '8px', fontWeight: 600, color: '#1E3A8A', textAlign: 'left', cursor: 'pointer' }}
-            >
-              🏥 Hospital: City Hospital
-            </button>
-            <button
-              onClick={() => handleDemoLogin('cbebloodbank@gmail.com', 'bloodbank123', 'blood_bank')}
-              style={{ backgroundColor: '#FFFFFF', border: '1px solid #93C5FD', padding: '10px 14px', borderRadius: '8px', fontWeight: 600, color: '#1E3A8A', textAlign: 'left', cursor: 'pointer' }}
-            >
-              🩸 Blood Bank: Central BB
-            </button>
-            <button
-              onClick={() => handleDemoLogin('admin@lifelink.com', 'admin123', 'admin')}
-              style={{ backgroundColor: '#FFFFFF', border: '1px solid #93C5FD', padding: '10px 14px', borderRadius: '8px', fontWeight: 600, color: '#1E3A8A', textAlign: 'left', cursor: 'pointer' }}
-            >
-              🛡️ Admin: System Administrator
-            </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+              <CheckCircle2 size={18} color="#16A34A" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <div style={{ fontSize: '0.85rem', color: '#334155' }}>
+                <strong>Argon2id Password Cryptography:</strong> High-memory salted password hashing adhering to OWASP enterprise standards.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+              <CheckCircle2 size={18} color="#16A34A" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <div style={{ fontSize: '0.85rem', color: '#334155' }}>
+                <strong>Patient Anonymization:</strong> Patient identities are anonymized via reference codes on the live public board.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+              <CheckCircle2 size={18} color="#16A34A" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <div style={{ fontSize: '0.85rem', color: '#334155' }}>
+                <strong>Verified Healthcare Providers:</strong> Only licensed, administrator-verified hospitals and blood banks can publish emergencies or issue blood stock.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+              <CheckCircle2 size={18} color="#16A34A" style={{ marginTop: '2px', flexShrink: 0 }} />
+              <div style={{ fontSize: '0.85rem', color: '#334155' }}>
+                <strong>Audited Lifecycles:</strong> All inventory allocations and status updates are logged immutably for compliance.
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 };
+
+export default Login;

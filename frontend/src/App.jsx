@@ -3,12 +3,17 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
+import { Footer } from './components/Footer';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
-// Pages
+// Public Pages
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
+import { EmergencyMapPage } from './pages/EmergencyMapPage';
+import { SmartMatchPage } from './pages/SmartMatchPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 
 // Donor Pages
 import { DonorDashboard } from './pages/Donor/DonorDashboard';
@@ -32,11 +37,6 @@ import { InventoryManager } from './pages/BloodBank/InventoryManager';
 import { AdminDashboard } from './pages/Admin/AdminDashboard';
 import { HospitalVerification } from './pages/Admin/HospitalVerification';
 
-// Standalone Pages
-import { SmartMatchPage } from './pages/SmartMatchPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
-import { NotificationsPage } from './pages/NotificationsPage';
-
 const AppLayout = ({ children }) => (
   <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
     <Navbar />
@@ -46,6 +46,7 @@ const AppLayout = ({ children }) => (
         {children}
       </main>
     </div>
+    <Footer />
   </div>
 );
 
@@ -57,6 +58,7 @@ export const App = () => {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
+            <Route path="/map" element={<EmergencyMapPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/smart-match" element={<SmartMatchPage />} />

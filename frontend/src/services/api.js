@@ -48,6 +48,7 @@ export const emergencyBoardAPI = {
     const cleanParams = typeof params === 'string' ? { priority: params } : params;
     return api.get('/api/emergency-board/', { params: cleanParams });
   },
+  getMapMarkers: (category = 'ALL') => api.get('/api/emergency-board/map-markers', { params: { category } }),
 };
 
 export const donorAPI = {
