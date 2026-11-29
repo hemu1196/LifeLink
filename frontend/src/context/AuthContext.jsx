@@ -34,9 +34,6 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (registerData) => {
     const res = await authAPI.register(registerData);
-    const { access_token, user_id, email: userEmail, role: userRole, profile } = res.data;
-    localStorage.setItem('lifelink_token', access_token);
-    setUser({ user_id, email: userEmail, role: userRole, profile });
     return res.data;
   };
 

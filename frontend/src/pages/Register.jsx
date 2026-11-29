@@ -66,11 +66,15 @@ export const Register = () => {
     setSubmitting(true);
     try {
       const payload = { ...formData, role };
-      const res = await register(payload);
-      if (res.role === 'donor') navigate('/donor/dashboard');
-      else if (res.role === 'hospital') navigate('/hospital/dashboard');
-      else if (res.role === 'blood_bank') navigate('/blood-bank/dashboard');
-      else navigate('/');
+      await register(payload);
+      const roleLabel = role === 'donor' ? 'Volunteer Donor' : role === 'hospital' ? 'Hospital' : 'Blood Bank';
+      navigate('/login', {
+        state: {
+          successMessage: `Registration successful as ${roleLabel}! Please sign in to access your portal.`,
+          prefillEmail: formData.email,
+          prefillRole: role
+        }
+      });
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {

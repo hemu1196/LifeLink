@@ -1,5 +1,5 @@
 import os
-from fastapi import FastAPI, Depends, status
+from fastapi import FastAPI, Depends, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -16,6 +16,14 @@ app = FastAPI(
     description="Production REST API connecting Donors, Hospitals, Blood Banks, and Administrators.",
     version="2.0.0"
 )
+
+# Normalize duplicate /api/api paths from misconfigured clients before route dispatch
+@app.middleware("http")
+async def normalize_api_prefix_middleware(request: Request, call_next):
+    path = request.scope.get("path", "")
+    if path.startswith("/api/api/"):
+        request.scope["path"] = path[4:]
+    return await call_next(request)
 
 # Configure CORS Middleware with strict explicit allowed origins
 app.add_middleware(

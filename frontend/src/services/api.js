@@ -14,6 +14,10 @@ if (!rawBase) {
 
 // Clean and normalize API Base URL
 rawBase = rawBase.trim().replace(/\/+$/, '');
+// Strip trailing /api if present so endpoints with /api/ prefix are never duplicated
+if (rawBase.endsWith('/api')) {
+  rawBase = rawBase.slice(0, -4).replace(/\/+$/, '');
+}
 if (!rawBase.startsWith('http://') && !rawBase.startsWith('https://')) {
   rawBase = `https://${rawBase}`;
 }
@@ -26,9 +30,13 @@ const api = axios.create({
   },
 });
 
-// Request Interceptor: Attach JWT Bearer Token if available
+// Request Interceptor: Attach JWT Bearer Token if available & prevent duplicate /api
 api.interceptors.request.use(
   (config) => {
+    // Defense-in-depth: normalize any duplicated /api/api in request URL
+    if (config.url && config.url.startsWith('/api/api/')) {
+      config.url = config.url.replace(/^\/api\/api\//, '/api/');
+    }
     const token = localStorage.getItem('lifelink_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

@@ -52,6 +52,7 @@ Vite bakes environment variables into the client bundle at build time (`import.m
 > 2. It checks `import.meta.env.VITE_API_BASE_URL`
 > 3. If running in a remote non-localhost browser, it automatically falls back to `https://lifelink-62ms.onrender.com`
 > 4. It strips any accidental trailing slashes (e.g. `https://api.../` becomes `https://api...`) and enforces `https://`.
+> 5. It automatically strips any trailing `/api` suffix (e.g. `https://lifelink-62ms.onrender.com/api` becomes `https://lifelink-62ms.onrender.com`), preventing duplicate `/api/api` route calls.
 
 ### 2. Render Backend Configuration (Service `lifelink-api` -> Environment)
 

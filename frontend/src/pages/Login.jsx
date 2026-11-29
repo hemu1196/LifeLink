@@ -26,9 +26,10 @@ export const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [role, setRole] = useState('donor');
-  const [email, setEmail] = useState('');
+  const [role, setRole] = useState(location.state?.prefillRole || 'donor');
+  const [email, setEmail] = useState(location.state?.prefillEmail || '');
   const [password, setPassword] = useState('');
+  const [successNotice, setSuccessNotice] = useState(location.state?.successMessage || null);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -40,6 +41,7 @@ export const Login = () => {
     }
 
     setError(null);
+    setSuccessNotice(null);
     setSubmitting(true);
     try {
       const res = await login(email, password, role);
@@ -153,6 +155,24 @@ export const Login = () => {
                 style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', boxSizing: 'border-box' }}
               />
             </div>
+
+            {successNotice && (
+              <div style={{
+                padding: '12px 14px',
+                backgroundColor: '#F0FDF4',
+                border: '1px solid #BBF7D0',
+                color: '#166534',
+                borderRadius: '8px',
+                marginBottom: '18px',
+                fontSize: '0.85rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <CheckCircle2 size={18} color="#16A34A" />
+                <span>{successNotice}</span>
+              </div>
+            )}
 
             {error && (
               <div style={{

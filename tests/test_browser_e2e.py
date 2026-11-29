@@ -111,9 +111,9 @@ def run_browser_tests():
         print("  ✓ ProtectedRoute successfully rejected unauthenticated access and redirected to /login.")
 
         # -------------------------------------------------------------
-        # TEST 6: Donor Registration and Login Flow
+        # TEST 6: Donor Registration, Login, and Session Flow
         # -------------------------------------------------------------
-        print("\n[TEST 6] Verifying Donor Registration, Login, and Profile Management...")
+        print("\n[TEST 6] Verifying Donor Registration followed by Login Workflow...")
         donor_email = f"{uid('donor')}@lifelink.org"
         donor_pass = "DonorPass2026!"
         donor_name = f"Jane Doe {uid()}"
@@ -129,14 +129,32 @@ def run_browser_tests():
         page.fill("input[name='city']", "Coimbatore")
         page.fill("input[name='area']", "RS Puram")
 
+        # Registration submits and redirects to /login
+        page.locator("button[type='submit']").click()
+        page.wait_for_url("**/login", timeout=8000)
+        expect(page.locator("text=Registration successful as Volunteer Donor").first).to_be_visible()
+        print(f"  ✓ Donor '{donor_name}' registration redirected cleanly to /login with success message.")
+
+        # Test Invalid Credentials check first
+        page.fill("input[type='password']", "WrongPassword123!")
+        page.locator("button[type='submit']").click()
+        time.sleep(0.5)
+        expect(page.locator("text=Invalid email address or password").first).to_be_visible()
+        print("  ✓ Invalid credentials correctly rejected with user-facing error message.")
+
+        # Complete valid login
+        page.fill("input[type='password']", donor_pass)
         page.locator("button[type='submit']").click()
         page.wait_for_url("**/donor/dashboard", timeout=8000)
         expect(page.locator("text=Welcome back").first).to_be_visible()
-        print(f"  ✓ Donor '{donor_name}' registered and authenticated to /donor/dashboard.")
+        print(f"  ✓ Donor authenticated successfully and redirected to /donor/dashboard.")
 
-        # Check Donor Profile page
+        # Check Donor Profile page and verify browser refresh / session persistence
         page.goto(f"{FRONTEND_URL}/donor/profile", wait_until="networkidle")
         expect(page.locator(f"input[value='{donor_name}']").first).to_be_visible()
+        page.reload(wait_until="networkidle")
+        expect(page.locator(f"input[value='{donor_name}']").first).to_be_visible()
+        print("  ✓ Direct page access and browser refresh session persistence verified.")
 
         # Test Logout
         logout_btn = page.locator("button:has-text('Sign Out')").first
@@ -158,7 +176,7 @@ def run_browser_tests():
         expect(page.locator("text=Email address is already registered").first).to_be_visible()
         print("  ✓ Informative duplicate email error message verified in UI.")
 
-        # Test Hospital Registration
+        # Test Hospital Registration followed by Login
         hosp_email = f"{uid('hosp')}@lifelink.org"
         hosp_lic = f"LIC-{uuid.uuid4().hex[:6].upper()}"
         page.locator("button:has-text('Hospital Portal')").first.click()
@@ -169,13 +187,19 @@ def run_browser_tests():
         page.fill("input[name='phone']", "+91-9876543901")
         page.fill("input[name='city']", "Coimbatore")
         page.locator("button[type='submit']").click()
+        page.wait_for_url("**/login", timeout=8000)
+        expect(page.locator("text=Registration successful as Hospital").first).to_be_visible()
+
+        # Sign in as Hospital
+        page.fill("input[type='password']", "HospitalPass2026!")
+        page.locator("button[type='submit']").click()
         page.wait_for_url("**/hospital/dashboard", timeout=8000)
         expect(page.locator("text=Account Verification Pending").first).to_be_visible()
-        print("  ✓ Hospital registered, redirected to dashboard, and PENDING state verified.")
+        print("  ✓ Hospital registered, redirected to /login, authenticated to /hospital/dashboard with PENDING state.")
         page.locator("button:has-text('Sign Out')").first.click()
         time.sleep(0.5)
 
-        # Test Blood Bank Registration
+        # Test Blood Bank Registration followed by Login
         bb_email = f"{uid('bb')}@lifelink.org"
         bb_lic = f"BB-{uuid.uuid4().hex[:6].upper()}"
         page.goto(f"{FRONTEND_URL}/register", wait_until="networkidle")
@@ -187,8 +211,14 @@ def run_browser_tests():
         page.fill("input[name='phone']", "+91-9876543902")
         page.fill("input[name='city']", "Coimbatore")
         page.locator("button[type='submit']").click()
+        page.wait_for_url("**/login", timeout=8000)
+        expect(page.locator("text=Registration successful as Blood Bank").first).to_be_visible()
+
+        # Sign in as Blood Bank
+        page.fill("input[type='password']", "BloodBankPass2026!")
+        page.locator("button[type='submit']").click()
         page.wait_for_url("**/blood-bank/dashboard", timeout=8000)
-        print("  ✓ Blood Bank registered and redirected to dashboard successfully.")
+        print("  ✓ Blood Bank registered, redirected to /login, and authenticated to /blood-bank/dashboard successfully.")
         page.locator("button:has-text('Sign Out')").first.click()
         time.sleep(0.5)
 
@@ -241,8 +271,8 @@ def run_browser_tests():
         # -------------------------------------------------------------
         # TEST SUMMARY
         # -------------------------------------------------------------
-        # Filter out expected 400 Bad Request from intentional duplicate registration test
-        unexpected_errors = [e for e in console_errors if "status of 400" not in e]
+        # Filter out expected 400 Bad Request and 401 Unauthorized from intentional negative test cases
+        unexpected_errors = [e for e in console_errors if "status of 400" not in e and "status of 401" not in e]
         assert len(unexpected_errors) == 0, f"Encountered unexpected console errors: {unexpected_errors}"
         browser.close()
 

@@ -344,3 +344,15 @@ def test_cors_environment_resolution():
     assert "https://lifelink-theta-sand.vercel.app" in dev_origins
 
 
+def test_duplicate_api_prefix_normalization(client):
+    """Verify backend gracefully normalizes /api/api paths from misconfigured clients."""
+    resp = client.post(
+        "/api/api/auth/login",
+        json={"email": "nonexistent@lifelink.com", "password": "WrongPassword123!", "role": "donor"}
+    )
+    # Must reach auth handler and return 401 Unauthorized, NOT 404 Not Found
+    assert resp.status_code == 401
+    assert "Invalid email address or password" in resp.json()["detail"]
+
+
+

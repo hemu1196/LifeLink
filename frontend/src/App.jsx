@@ -58,8 +58,11 @@ export const App = () => {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
+            <Route path="/emergency-board" element={<Navigate to="/" replace />} />
             <Route path="/map" element={<EmergencyMapPage />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/signin" element={<Navigate to="/login" replace />} />
+            <Route path="/sign-in" element={<Navigate to="/login" replace />} />
             <Route path="/register" element={<Register />} />
             <Route path="/smart-match" element={<SmartMatchPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
