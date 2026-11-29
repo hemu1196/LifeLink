@@ -35,11 +35,39 @@ DEFAULT_CORS = (
     "http://127.0.0.1:3000,"
     "http://127.0.0.1:5173"
 )
+
+
+def resolve_cors_origins(env: str, raw_origins: str, frontend_url: str = "") -> List[str]:
+    """
+    Resolve CORS origins strictly based on environment:
+    - Production: Allow only explicitly configured trusted domains. Filter out localhost / loopback.
+    - Development: Permit localhost / loopback interfaces for local development and testing.
+    """
+    is_prod = env.strip().lower() == "production"
+    parsed = [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
+
+    if is_prod:
+        # Strictly reject localhost and loopback interfaces in production
+        trusted = [o for o in parsed if not ("localhost" in o or "127.0.0.1" in o)]
+    else:
+        trusted = list(parsed)
+
+    # Always ensure the verified LifeLink Vercel production origin is present
+    required_origins = ["https://lifelink-theta-sand.vercel.app"]
+    if frontend_url:
+        required_origins.append(frontend_url.strip().rstrip("/"))
+
+    for origin in required_origins:
+        if is_prod and ("localhost" in origin or "127.0.0.1" in origin):
+            continue
+        if origin and origin not in trusted:
+            trusted.append(origin)
+
+    return trusted
+
+
 raw_cors = os.getenv("CORS_ORIGINS", DEFAULT_CORS)
-CORS_ORIGINS: List[str] = [origin.strip().rstrip("/") for origin in raw_cors.split(",") if origin.strip()]
-for origin in [FRONTEND_URL, "https://lifelink-theta-sand.vercel.app", "https://lifelink-web.onrender.com"]:
-    if origin and origin not in CORS_ORIGINS:
-        CORS_ORIGINS.append(origin)
+CORS_ORIGINS: List[str] = resolve_cors_origins(ENVIRONMENT, raw_cors, FRONTEND_URL)
 
 # Initial Admin Bootstrap defaults (can be set via env or CLI)
 INITIAL_ADMIN_EMAIL = os.getenv("INITIAL_ADMIN_EMAIL", "admin@lifelink.com")

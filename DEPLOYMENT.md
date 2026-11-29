@@ -63,12 +63,15 @@ Vite bakes environment variables into the client bundle at build time (`import.m
 | `ALGORITHM` | `HS256` | JWT signing algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | Session expiration (24 hours) |
 | `FRONTEND_URL` | `https://lifelink-theta-sand.vercel.app` | Primary frontend domain |
-| `CORS_ORIGINS` | `https://lifelink-theta-sand.vercel.app,https://lifelink-web.onrender.com,http://localhost:3000,http://localhost:5173` | Comma-separated allowed origins |
+| `CORS_ORIGINS` | `https://lifelink-theta-sand.vercel.app,https://lifelink-web.onrender.com` | Comma-separated trusted origins |
 | `INITIAL_ADMIN_EMAIL` | `admin@lifelink.com` | Initial administrator email |
 | `INITIAL_ADMIN_PASSWORD` | *(Secure custom password)* | Admin bootstrap password |
 
 > [!IMPORTANT]
-> **CORS Regex Support:** The backend `main.py` explicitly supports `allow_origin_regex=r"^https:\/\/(.*\.)?(vercel\.app|onrender\.com)$"` alongside `CORS_ORIGINS`. This prevents preflight rejection across all Vercel production and branch preview URLs.
+> **Strict Production CORS Security:**
+> - In `ENVIRONMENT=production`, only explicitly configured trusted origins from `CORS_ORIGINS` are permitted.
+> - Broad domain regexes have been removed to prevent unauthorized cross-origin requests from unrelated Vercel or Render instances.
+> - Localhost and 127.0.0.1 addresses are strictly blocked in production and permitted only when `ENVIRONMENT=development`.
 
 ---
 
@@ -145,6 +148,35 @@ If you need to bootstrap or reset the administrator account in production:
    python3 -m app.cli bootstrap-admin
    ```
 3. Sign in at `https://lifelink-theta-sand.vercel.app/login` via the **Admin Portal** tab.
+
+---
+
+## 🔍 Database Integrity & Orphaned Record Audit
+
+Earlier versions of the application created user records prior to profile validation, which could leave orphaned user records if profile creation failed. While the backend now enforces atomic transactions (pre-validation and rollback), you can safely inspect your live database:
+
+### Safe Audit Command (Read-Only)
+In Render Shell:
+```bash
+python3 -m app.cli audit-orphans
+```
+This inspects the database and outputs any users with `donor`, `hospital`, or `blood_bank` roles that lack corresponding profile records. It runs in read-only mode and **never deletes any records**.
+
+### Manual SQL Query for Direct Database Inspection
+If inspecting via `psql` or database GUI:
+```sql
+-- Find orphaned donors
+SELECT id, email, role, created_at FROM users 
+WHERE role = 'donor' AND id NOT IN (SELECT user_id FROM donors);
+
+-- Find orphaned hospitals
+SELECT id, email, role, created_at FROM users 
+WHERE role = 'hospital' AND id NOT IN (SELECT user_id FROM hospitals);
+
+-- Find orphaned blood banks
+SELECT id, email, role, created_at FROM users 
+WHERE role = 'blood_bank' AND id NOT IN (SELECT user_id FROM blood_banks);
+```
 
 ---
 

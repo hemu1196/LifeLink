@@ -2,7 +2,7 @@ import pytest
 import jwt
 import uuid
 from datetime import timedelta
-from backend.app.config import SECRET_KEY, ALGORITHM
+from backend.app.config import SECRET_KEY, ALGORITHM, resolve_cors_origins
 from backend.app.security.auth import hash_password, verify_password, create_access_token
 from backend.app.models.all_models import User, Donor, Hospital, BloodBank, BloodRequest, DonorResponse
 from backend.app.cli import create_or_update_admin
@@ -287,13 +287,13 @@ def test_atomic_registration_and_validation(client, db):
 
 
 def test_cors_preflight_allows_production_origins(client):
-    """Verify CORS preflight handles Vercel production and preview domains cleanly."""
-    origins = [
+    """Verify CORS preflight allows authorized LifeLink origins and strictly rejects unrelated domains."""
+    # 1. Authorized LifeLink origins must succeed
+    allowed_origins = [
         "https://lifelink-theta-sand.vercel.app",
-        "https://lifelink-preview-xyz.vercel.app",
         "https://lifelink-web.onrender.com",
     ]
-    for origin in origins:
+    for origin in allowed_origins:
         resp = client.options(
             "/api/auth/register",
             headers={
@@ -302,7 +302,45 @@ def test_cors_preflight_allows_production_origins(client):
                 "Access-Control-Request-Headers": "content-type",
             }
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 200, f"Expected 200 for allowed origin {origin}, got {resp.status_code}"
         assert resp.headers.get("access-control-allow-origin") == origin
         assert resp.headers.get("access-control-allow-credentials") == "true"
+
+    # 2. Unrelated Vercel, Render, and external origins must be rejected
+    rejected_origins = [
+        "https://unrelated-project.vercel.app",
+        "https://attacker-app.vercel.app",
+        "https://unrelated-service.onrender.com",
+        "https://malicious-site.com",
+    ]
+    for origin in rejected_origins:
+        resp = client.options(
+            "/api/auth/register",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            }
+        )
+        assert resp.status_code == 400, f"Expected 400 rejection for unauthorized origin {origin}, got {resp.status_code}"
+        assert "Disallowed CORS origin" in resp.text
+
+
+def test_cors_environment_resolution():
+    """Verify localhost origins are strictly excluded in production and allowed in development."""
+    raw = "https://lifelink-theta-sand.vercel.app,https://lifelink-web.onrender.com,http://localhost:3000,http://127.0.0.1:5173"
+
+    # Production resolution
+    prod_origins = resolve_cors_origins("production", raw, frontend_url="https://lifelink-theta-sand.vercel.app")
+    assert "https://lifelink-theta-sand.vercel.app" in prod_origins
+    assert "https://lifelink-web.onrender.com" in prod_origins
+    assert not any("localhost" in o for o in prod_origins), f"Found localhost in prod origins: {prod_origins}"
+    assert not any("127.0.0.1" in o for o in prod_origins), f"Found 127.0.0.1 in prod origins: {prod_origins}"
+
+    # Development resolution
+    dev_origins = resolve_cors_origins("development", raw, frontend_url="http://localhost:3000")
+    assert "http://localhost:3000" in dev_origins
+    assert "http://127.0.0.1:5173" in dev_origins
+    assert "https://lifelink-theta-sand.vercel.app" in dev_origins
+
 

@@ -1,10 +1,16 @@
 import argparse
 import sys
 import getpass
-from backend.app.database import SessionLocal
-from backend.app.models.all_models import User
-from backend.app.security.auth import hash_password
-from backend.app.config import INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD
+try:
+    from backend.app.database import SessionLocal
+    from backend.app.models.all_models import User, Donor, Hospital, BloodBank
+    from backend.app.security.auth import hash_password
+    from backend.app.config import INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD
+except ImportError:
+    from app.database import SessionLocal
+    from app.models.all_models import User, Donor, Hospital, BloodBank
+    from app.security.auth import hash_password
+    from app.config import INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD
 
 def create_or_update_admin(email: str, password: str):
     """Create or update a secure administrator account with Argon2id credentials."""
@@ -45,6 +51,88 @@ def create_or_update_admin(email: str, password: str):
     finally:
         db.close()
 
+def find_orphaned_users(db):
+    """Identify any user records with donor/hospital/blood_bank roles lacking a corresponding profile row."""
+    orphans = []
+
+    # Donors without profile
+    donor_orphans = db.query(User).filter(
+        User.role == "donor",
+        ~User.id.in_(db.query(Donor.user_id))
+    ).all()
+    for u in donor_orphans:
+        orphans.append({
+            "id": u.id,
+            "email": u.email,
+            "role": u.role,
+            "status": u.status,
+            "issue": "Missing Donor profile"
+        })
+
+    # Hospitals without profile
+    hospital_orphans = db.query(User).filter(
+        User.role == "hospital",
+        ~User.id.in_(db.query(Hospital.user_id))
+    ).all()
+    for u in hospital_orphans:
+        orphans.append({
+            "id": u.id,
+            "email": u.email,
+            "role": u.role,
+            "status": u.status,
+            "issue": "Missing Hospital profile"
+        })
+
+    # Blood Banks without profile
+    bb_orphans = db.query(User).filter(
+        User.role == "blood_bank",
+        ~User.id.in_(db.query(BloodBank.user_id))
+    ).all()
+    for u in bb_orphans:
+        orphans.append({
+            "id": u.id,
+            "email": u.email,
+            "role": u.role,
+            "status": u.status,
+            "issue": "Missing BloodBank profile"
+        })
+
+    return orphans
+
+
+def audit_orphaned_users(delete: bool = False, confirm_delete: bool = False):
+    """Audit database for orphaned user records. Never deletes unless explicitly requested and confirmed."""
+    db = SessionLocal()
+    try:
+        orphans = find_orphaned_users(db)
+        print("=" * 60)
+        print("🔍 LifeLink Database Orphaned Records Audit")
+        print("=" * 60)
+        if not orphans:
+            print("✓ Database integrity clean: 0 orphaned user records found.")
+            return
+
+        print(f"⚠️  Found {len(orphans)} orphaned user record(s):")
+        for idx, o in enumerate(orphans, 1):
+            print(f"  {idx}. [ID: {o['id']}] {o['email']} (Role: {o['role']}, Status: {o['status']}) -> {o['issue']}")
+
+        if delete:
+            if not confirm_delete:
+                print("\nDeletion requested but '--confirm-delete' was omitted. No records were deleted.")
+                return
+            for o in orphans:
+                db.query(User).filter(User.id == o["id"]).delete()
+            db.commit()
+            print(f"\n✓ Successfully removed {len(orphans)} orphaned user record(s).")
+        else:
+            print("\nAudit only mode. No records were modified or deleted.")
+    except Exception as e:
+        db.rollback()
+        print(f"Audit failed with error: {e}")
+    finally:
+        db.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description="LifeLink Backend Management CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -56,6 +144,11 @@ def main():
 
     # bootstrap-admin command
     subparsers.add_parser("bootstrap-admin", help="Bootstrap admin from environment configuration")
+
+    # audit-orphans command
+    orphan_parser = subparsers.add_parser("audit-orphans", help="Audit database for orphaned user records")
+    orphan_parser.add_argument("--delete", action="store_true", help="Delete identified orphaned records")
+    orphan_parser.add_argument("--confirm-delete", action="store_true", help="Confirm deletion of orphaned records")
 
     args = parser.parse_args()
 
@@ -76,6 +169,8 @@ def main():
     elif args.command == "bootstrap-admin":
         print(f"Bootstrapping administrator from environment config: {INITIAL_ADMIN_EMAIL}")
         create_or_update_admin(INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD)
+    elif args.command == "audit-orphans":
+        audit_orphaned_users(delete=args.delete, confirm_delete=args.confirm_delete)
     else:
         parser.print_help()
 
