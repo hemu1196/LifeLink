@@ -1,14 +1,15 @@
 services:
   # ----------------------------------------------------
-  # Backend Web Service (FastAPI + PostgreSQL + Alembic)
+  # Service 2: LifeLink API (FastAPI REST Service)
   # ----------------------------------------------------
   - type: web
     name: lifelink-api
     runtime: python
+    rootDir: backend
     plan: free
     region: oregon
-    buildCommand: "pip install --upgrade pip && pip install -r backend/requirements.txt && cd backend && alembic upgrade head"
-    startCommand: "cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    buildCommand: "pip install --upgrade pip && pip install -r requirements.txt && alembic upgrade head"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
     healthCheckPath: /health
     autoDeploy: true
     envVars:
@@ -25,22 +26,23 @@ services:
           name: lifelink-db
           property: connectionString
       - key: CORS_ORIGINS
-        value: "https://lifelink-web.onrender.com,http://localhost:5173"
+        value: "https://lifelink-web.onrender.com,http://localhost:3000,http://localhost:5173"
       - key: INITIAL_ADMIN_EMAIL
         value: "admin@lifelink.com"
       - key: INITIAL_ADMIN_PASSWORD
         generateValue: true
 
   # ----------------------------------------------------
-  # Frontend Static Site (React + Vite SPA)
+  # Service 3: LifeLink Frontend (React Static Site)
   # ----------------------------------------------------
   - type: web
     name: lifelink-web
     runtime: static
+    rootDir: frontend
     plan: free
     region: oregon
-    buildCommand: "cd frontend && npm install && npm run build"
-    staticPublishPath: ./frontend/dist
+    buildCommand: "npm ci && npm run build"
+    staticPublishPath: ./dist
     autoDeploy: true
     routes:
       - type: rewrite
@@ -55,7 +57,7 @@ services:
 
 databases:
   # ----------------------------------------------------
-  # Managed PostgreSQL Database
+  # Service 1: LifeLink Managed PostgreSQL Database
   # ----------------------------------------------------
   - name: lifelink-db
     plan: free

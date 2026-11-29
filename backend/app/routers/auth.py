@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from backend.app.database import get_db
 from backend.app.models.all_models import User, Donor, Hospital, BloodBank, Notification, AuditLog
 from backend.app.schemas.schemas import UserRegister, UserLogin, Token, PasswordResetRequest
 from backend.app.security.auth import hash_password, verify_password, create_access_token, get_current_user
+from backend.app.security.rate_limiter import login_rate_limiter
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
@@ -156,10 +157,20 @@ def register_user(payload: UserRegister, db: Session = Depends(get_db)):
     }
 
 @router.post("/login", response_model=Token)
-def login_user(payload: UserLogin, db: Session = Depends(get_db)):
+def login_user(payload: UserLogin, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limit_key = f"{client_ip}:{payload.email.lower().strip()}"
+
+    if login_rate_limiter.is_rate_limited(rate_limit_key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Account temporarily locked for 5 minutes to prevent brute-force attacks."
+        )
+
     email_clean = payload.email.lower().strip()
     user = db.query(User).filter(User.email == email_clean).first()
     if not user or not verify_password(payload.password, user.hashed_password):
+        login_rate_limiter.record_failure(rate_limit_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email address or password."
@@ -170,10 +181,13 @@ def login_user(payload: UserLogin, db: Session = Depends(get_db)):
 
     # Role enforcement check
     if user.role != payload.role and user.role != "admin":
+        login_rate_limiter.record_failure(rate_limit_key)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"This account is registered as '{user.role.upper()}'. Please select the corresponding role tab to sign in."
         )
+
+    login_rate_limiter.record_success(rate_limit_key)
 
     profile_dict = {}
     if user.role == "donor":

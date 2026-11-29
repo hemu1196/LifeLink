@@ -4,6 +4,7 @@ import sys
 # Configure test database before any backend imports
 TEST_DB_URL = os.getenv("DATABASE_URL_TEST", "postgresql://localhost:5432/lifelink_test")
 os.environ["DATABASE_URL"] = TEST_DB_URL
+os.environ["TESTING"] = "true"
 
 # Ensure project root is in path
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
