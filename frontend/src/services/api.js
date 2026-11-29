@@ -21,14 +21,33 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Response Interceptor: Handle expired tokens gracefully
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      localStorage.removeItem('lifelink_token');
+      localStorage.removeItem('lifelink_user');
+      if (window.location.pathname !== '/login' && window.location.pathname !== '/register' && window.location.pathname !== '/') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const authAPI = {
   login: (data) => api.post('/api/auth/login', data),
   register: (data) => api.post('/api/auth/register', data),
   getMe: () => api.get('/api/auth/me'),
+  resetPassword: (data) => api.post('/api/auth/reset-password', data),
 };
 
 export const emergencyBoardAPI = {
-  getBoard: (priority) => api.get('/api/emergency-board/', { params: { priority } }),
+  getBoard: (params = {}) => {
+    const cleanParams = typeof params === 'string' ? { priority: params } : params;
+    return api.get('/api/emergency-board/', { params: cleanParams });
+  },
 };
 
 export const donorAPI = {
@@ -37,7 +56,8 @@ export const donorAPI = {
   respond: (requestId) => api.post(`/api/donor/respond/${requestId}`),
   getResponses: () => api.get('/api/donor/responses'),
   getDonations: () => api.get('/api/donor/donations'),
-  getEligibility: () => api.get('/api/donor/eligibility'),
+  getEligibility: (componentType = 'WHOLE_BLOOD') => api.get('/api/donor/eligibility', { params: { component_type: componentType } }),
+  getCompatibleRequests: () => api.get('/api/donor/compatible-requests'),
 };
 
 export const hospitalAPI = {
@@ -53,19 +73,30 @@ export const bloodBankAPI = {
   getSummary: () => api.get('/api/blood-bank/summary'),
   getInventory: () => api.get('/api/blood-bank/inventory'),
   addInventory: (data) => api.post('/api/blood-bank/add', data),
+  reserveInventory: (data) => api.post('/api/blood-bank/reserve', data),
+  releaseReservation: (id) => api.post(`/api/blood-bank/reservations/${id}/release`),
+  fulfillReservation: (id) => api.post(`/api/blood-bank/reservations/${id}/fulfill`),
+  getReservations: () => api.get('/api/blood-bank/reservations'),
 };
 
 export const adminAPI = {
   getStats: () => api.get('/api/admin/stats'),
   getHospitals: () => api.get('/api/admin/hospitals'),
-  verifyHospital: (id, status) => api.put(`/api/admin/hospitals/${id}/verify`, null, { params: { status_str: status } }),
+  verifyHospital: (id, status, rejectionReason = '') =>
+    api.put(`/api/admin/hospitals/${id}/verify`, { status, rejection_reason: rejectionReason }, { params: { status_str: status } }),
   getDonors: () => api.get('/api/admin/donors'),
   getBloodBanks: () => api.get('/api/admin/blood-banks'),
+  verifyBloodBank: (id, status, rejectionReason = '') =>
+    api.put(`/api/admin/blood-banks/${id}/verify`, { status, rejection_reason: rejectionReason }, { params: { status_str: status } }),
+  getRequests: () => api.get('/api/admin/requests'),
+  getAuditLogs: (limit = 50, offset = 0) => api.get('/api/admin/audit-logs', { params: { limit, offset } }),
 };
 
 export const matchingAPI = {
-  findDonors: (bloodGroup, city, area) => api.get('/api/matching/find-donors', { params: { blood_group: bloodGroup, city, area } }),
-  checkStock: (bloodGroup) => api.get('/api/matching/stock-check', { params: { blood_group: bloodGroup } }),
+  findDonors: (bloodGroup, city, area, componentType = 'WHOLE_BLOOD', urgency = 'NORMAL') =>
+    api.get('/api/matching/find-donors', { params: { blood_group: bloodGroup, city, area, component_type: componentType, urgency } }),
+  checkStock: (bloodGroup, componentType = 'WHOLE_BLOOD') =>
+    api.get('/api/matching/stock-check', { params: { blood_group: bloodGroup, component_type: componentType } }),
 };
 
 export const analyticsAPI = {
@@ -75,6 +106,7 @@ export const analyticsAPI = {
 export const notificationsAPI = {
   getNotifications: () => api.get('/api/notifications/'),
   markAsRead: (id) => api.put(`/api/notifications/${id}/read`),
+  markAllAsRead: () => api.put('/api/notifications/read-all'),
 };
 
 export default api;

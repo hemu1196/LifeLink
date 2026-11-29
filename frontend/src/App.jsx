@@ -1,8 +1,9 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
 // Pages
 import { Home } from './pages/Home';
@@ -41,7 +42,7 @@ const AppLayout = ({ children }) => (
     <Navbar />
     <div style={{ display: 'flex', flex: 1 }}>
       <Sidebar />
-      <main style={{ flex: 1, padding: '24px', backgroundColor: '#F8FAFC' }}>
+      <main style={{ flex: 1, padding: '24px', backgroundColor: '#F8FAFC', overflowY: 'auto' }}>
         {children}
       </main>
     </div>
@@ -60,29 +61,139 @@ export const App = () => {
             <Route path="/register" element={<Register />} />
             <Route path="/smart-match" element={<SmartMatchPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
+
+            {/* Authenticated Global Routes */}
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <NotificationsPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Donor Routes */}
-            <Route path="/donor/dashboard" element={<DonorDashboard />} />
-            <Route path="/donor/profile" element={<DonorProfile />} />
-            <Route path="/donor/eligibility" element={<EligibilityCheck />} />
-            <Route path="/donor/responses" element={<MyResponses />} />
-            <Route path="/donor/history" element={<DonationHistory />} />
+            <Route
+              path="/donor/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['donor']}>
+                  <DonorDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/donor/profile"
+              element={
+                <ProtectedRoute allowedRoles={['donor']}>
+                  <DonorProfile />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/donor/eligibility"
+              element={
+                <ProtectedRoute allowedRoles={['donor']}>
+                  <EligibilityCheck />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/donor/responses"
+              element={
+                <ProtectedRoute allowedRoles={['donor']}>
+                  <MyResponses />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/donor/history"
+              element={
+                <ProtectedRoute allowedRoles={['donor']}>
+                  <DonationHistory />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Hospital Routes */}
-            <Route path="/hospital/dashboard" element={<HospitalDashboard />} />
-            <Route path="/hospital/create-request" element={<CreateRequest />} />
-            <Route path="/hospital/manage-requests" element={<ManageRequests />} />
-            <Route path="/hospital/responses" element={<DonorResponses />} />
+            <Route
+              path="/hospital/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['hospital']}>
+                  <HospitalDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hospital/create-request"
+              element={
+                <ProtectedRoute allowedRoles={['hospital']}>
+                  <CreateRequest />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hospital/manage-requests"
+              element={
+                <ProtectedRoute allowedRoles={['hospital']}>
+                  <ManageRequests />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hospital/responses"
+              element={
+                <ProtectedRoute allowedRoles={['hospital']}>
+                  <DonorResponses />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Blood Bank Routes */}
-            <Route path="/blood-bank/dashboard" element={<BloodBankDashboard />} />
-            <Route path="/blood-bank/add-stock" element={<AddStock />} />
-            <Route path="/blood-bank/inventory" element={<InventoryManager />} />
+            <Route
+              path="/blood-bank/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['blood_bank']}>
+                  <BloodBankDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blood-bank/add-stock"
+              element={
+                <ProtectedRoute allowedRoles={['blood_bank']}>
+                  <AddStock />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blood-bank/inventory"
+              element={
+                <ProtectedRoute allowedRoles={['blood_bank']}>
+                  <InventoryManager />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Admin Routes */}
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/verifications" element={<HospitalVerification />} />
+            <Route
+              path="/admin/dashboard"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/verifications"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <HospitalVerification />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppLayout>
       </BrowserRouter>
