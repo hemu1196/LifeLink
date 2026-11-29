@@ -26,11 +26,20 @@ ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440")) # 24 hours
 
 # CORS Configuration
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
-raw_cors = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://lifelink-theta-sand.vercel.app").rstrip("/")
+DEFAULT_CORS = (
+    "https://lifelink-theta-sand.vercel.app,"
+    "https://lifelink-web.onrender.com,"
+    "http://localhost:3000,"
+    "http://localhost:5173,"
+    "http://127.0.0.1:3000,"
+    "http://127.0.0.1:5173"
+)
+raw_cors = os.getenv("CORS_ORIGINS", DEFAULT_CORS)
 CORS_ORIGINS: List[str] = [origin.strip().rstrip("/") for origin in raw_cors.split(",") if origin.strip()]
-if FRONTEND_URL and FRONTEND_URL not in CORS_ORIGINS:
-    CORS_ORIGINS.append(FRONTEND_URL)
+for origin in [FRONTEND_URL, "https://lifelink-theta-sand.vercel.app", "https://lifelink-web.onrender.com"]:
+    if origin and origin not in CORS_ORIGINS:
+        CORS_ORIGINS.append(origin)
 
 # Initial Admin Bootstrap defaults (can be set via env or CLI)
 INITIAL_ADMIN_EMAIL = os.getenv("INITIAL_ADMIN_EMAIL", "admin@lifelink.com")

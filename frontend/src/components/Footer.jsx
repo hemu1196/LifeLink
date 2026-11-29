@@ -39,10 +39,10 @@ export const Footer = () => {
               <span style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em' }}>LifeLink</span>
             </div>
             <p style={{ fontSize: '0.9rem', lineHeight: 1.6, color: '#94A3B8', margin: '0 0 16px 0' }}>
-              Enterprise-grade emergency blood donor network connecting verified healthcare facilities with compatible voluntary donors across cities in real-time.
+              Smart blood donor and hospital coordination system connecting verified healthcare facilities with compatible voluntary donors across cities.
             </p>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', backgroundColor: '#1E293B', padding: '6px 12px', borderRadius: '8px', fontSize: '0.8rem', color: '#E2E8F0' }}>
-              <ShieldCheck size={16} color="#22C55E" /> NBTC & CDSCO Aligned Protocol
+              <ShieldCheck size={16} color="#22C55E" /> Voluntary Donation Coordination Protocol
             </div>
           </div>
 
@@ -98,7 +98,7 @@ export const Footer = () => {
               </li>
               <li>
                 <Link to="/login" style={{ color: '#94A3B8', textDecoration: 'none', transition: 'color 0.15s' }}>
-                  Enterprise SSO / Sign In
+                  Portal Sign In
                 </Link>
               </li>
             </ul>
@@ -145,6 +145,20 @@ export const Footer = () => {
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Medical Disclaimer Banner */}
+        <div style={{
+          backgroundColor: '#1E293B',
+          borderRadius: '10px',
+          padding: '14px 18px',
+          marginBottom: '28px',
+          fontSize: '0.8rem',
+          lineHeight: 1.55,
+          color: '#94A3B8',
+          borderLeft: '4px solid #DC2626'
+        }}>
+          <strong style={{ color: '#F87171' }}>⚠️ Medical & Clinical Disclaimer:</strong> LifeLink is a logistical emergency coordination aid. Automated compatibility screening and recovery calculators are decision-support estimates and do NOT constitute clinical advice. Final donor suitability, mandatory pathogen testing, and biological cross-matching must be performed and confirmed by qualified healthcare professionals at accredited blood centers.
         </div>
 
         {/* Bottom Bar */}

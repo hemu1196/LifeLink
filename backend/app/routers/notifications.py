@@ -8,6 +8,7 @@ from backend.app.security.auth import get_current_user
 
 router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
 
+@router.get("", response_model=List[NotificationOut], include_in_schema=False)
 @router.get("/", response_model=List[NotificationOut])
 def get_user_notifications(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     notifs = db.query(Notification).filter(Notification.user_id == current_user.id).order_by(Notification.created_at.desc()).all()

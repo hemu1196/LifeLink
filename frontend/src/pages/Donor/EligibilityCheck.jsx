@@ -48,7 +48,7 @@ export const EligibilityCheck = () => {
       {isFullyEligible ? (
         <div style={{ backgroundColor: '#F0FDF4', border: '1px solid #86EFAC', padding: '20px', borderRadius: '12px', color: '#166534' }}>
           <h3 style={{ margin: '0 0 8px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <CheckCircle2 size={24} color="#166534" /> You are FULLY ELIGIBLE to Donate Blood Today!
+            <CheckCircle2 size={24} color="#166534" /> Preliminary Screening Passed
           </h3>
           <p style={{ margin: 0 }}>Your last donation status: {eligibility?.message}</p>
         </div>
@@ -66,6 +66,10 @@ export const EligibilityCheck = () => {
           </ul>
         </div>
       )}
+
+      <div style={{ marginTop: '20px', padding: '12px 16px', backgroundColor: '#F1F5F9', borderRadius: '8px', fontSize: '0.8rem', color: '#64748B', lineHeight: 1.5 }}>
+        <strong>Clinical Notice:</strong> This questionnaire is a preliminary self-screening tool. Final physical examination (hemoglobin test, blood pressure, pulse, medical history review) and transfusion suitability must be verified in person by qualified medical professionals at the donation center.
+      </div>
     </div>
   );
 };

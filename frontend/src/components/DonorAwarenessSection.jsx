@@ -63,6 +63,9 @@ export const DonorAwarenessSection = () => {
         <p style={{ color: '#64748B', maxWidth: '650px', margin: '0 auto', fontSize: '1rem', lineHeight: 1.5 }}>
           A single blood donation can be separated into red cells, platelets, and plasma to rescue trauma patients, cancer patients, and neonates.
         </p>
+        <p style={{ color: '#94A3B8', maxWidth: '650px', margin: '8px auto 0 auto', fontSize: '0.85rem', fontStyle: 'italic' }}>
+          * Educational screening reference. Final donor eligibility and transfusion compatibility must be determined by qualified medical professionals.
+        </p>
       </div>
 
       {/* Grid of 3 Knowledge Cards */}

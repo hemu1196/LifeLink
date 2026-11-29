@@ -145,6 +145,53 @@ def run_browser_tests():
         time.sleep(0.5)
         print("  ✓ Donor session signed out successfully.")
 
+        # Test duplicate email error presentation
+        page.goto(f"{FRONTEND_URL}/register", wait_until="networkidle")
+        page.locator("button:has-text('Volunteer Donor')").first.click()
+        page.fill("input[name='name']", "Duplicate Test")
+        page.fill("input[name='email']", donor_email)
+        page.fill("input[name='password']", donor_pass)
+        page.fill("input[name='phone']", "+91-9876543501")
+        page.fill("input[name='city']", "Coimbatore")
+        page.locator("button[type='submit']").click()
+        time.sleep(0.5)
+        expect(page.locator("text=Email address is already registered").first).to_be_visible()
+        print("  ✓ Informative duplicate email error message verified in UI.")
+
+        # Test Hospital Registration
+        hosp_email = f"{uid('hosp')}@lifelink.org"
+        hosp_lic = f"LIC-{uuid.uuid4().hex[:6].upper()}"
+        page.locator("button:has-text('Hospital Portal')").first.click()
+        page.fill("input[name='name']", "LifeLink City Hospital")
+        page.fill("input[name='license_number']", hosp_lic)
+        page.fill("input[name='email']", hosp_email)
+        page.fill("input[name='password']", "HospitalPass2026!")
+        page.fill("input[name='phone']", "+91-9876543901")
+        page.fill("input[name='city']", "Coimbatore")
+        page.locator("button[type='submit']").click()
+        page.wait_for_url("**/hospital/dashboard", timeout=8000)
+        expect(page.locator("text=Account Verification Pending").first).to_be_visible()
+        print("  ✓ Hospital registered, redirected to dashboard, and PENDING state verified.")
+        page.locator("button:has-text('Sign Out')").first.click()
+        time.sleep(0.5)
+
+        # Test Blood Bank Registration
+        bb_email = f"{uid('bb')}@lifelink.org"
+        bb_lic = f"BB-{uuid.uuid4().hex[:6].upper()}"
+        page.goto(f"{FRONTEND_URL}/register", wait_until="networkidle")
+        page.locator("button:has-text('Blood Bank')").first.click()
+        page.fill("input[name='name']", "LifeLink Regional Blood Bank")
+        page.fill("input[name='license_number']", bb_lic)
+        page.fill("input[name='email']", bb_email)
+        page.fill("input[name='password']", "BloodBankPass2026!")
+        page.fill("input[name='phone']", "+91-9876543902")
+        page.fill("input[name='city']", "Coimbatore")
+        page.locator("button[type='submit']").click()
+        page.wait_for_url("**/blood-bank/dashboard", timeout=8000)
+        print("  ✓ Blood Bank registered and redirected to dashboard successfully.")
+        page.locator("button:has-text('Sign Out')").first.click()
+        time.sleep(0.5)
+
         # -------------------------------------------------------------
         # TEST 7: Admin Login & Verification Dashboard
         # -------------------------------------------------------------
@@ -194,7 +241,9 @@ def run_browser_tests():
         # -------------------------------------------------------------
         # TEST SUMMARY
         # -------------------------------------------------------------
-        assert len(console_errors) == 0, f"Encountered unexpected console errors: {console_errors}"
+        # Filter out expected 400 Bad Request from intentional duplicate registration test
+        unexpected_errors = [e for e in console_errors if "status of 400" not in e]
+        assert len(unexpected_errors) == 0, f"Encountered unexpected console errors: {unexpected_errors}"
         browser.close()
 
     print("\n" + "=" * 60)

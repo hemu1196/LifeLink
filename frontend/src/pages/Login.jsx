@@ -3,6 +3,24 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { User, Building2, Droplet, Shield, AlertCircle, ShieldCheck, HeartHandshake, CheckCircle2 } from 'lucide-react';
 
+const extractErrorMessage = (err) => {
+  if (!err.response) {
+    if (err.message && (err.message.includes('Network Error') || err.message.includes('CORS'))) {
+      return 'Unable to reach the LifeLink backend service. Please check your network connection or CORS settings.';
+    }
+    return err.message || 'Connection failed. Please try again.';
+  }
+  const detail = err.response.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d.msg || d.message || JSON.stringify(d)).join(', ');
+  }
+  if (typeof detail === 'object' && detail !== null) {
+    return detail.message || JSON.stringify(detail);
+  }
+  return 'Authentication failed. Please verify your credentials and selected role.';
+};
+
 export const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -41,7 +59,7 @@ export const Login = () => {
         navigate('/');
       }
     } catch (err) {
-      setError(err.response?.data?.detail || 'Authentication failed. Please verify your credentials and selected role.');
+      setError(extractErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -188,7 +206,7 @@ export const Login = () => {
           border: '1px solid #E2E8F0'
         }}>
           <h3 style={{ margin: '0 0 14px 0', color: '#0F172A', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldCheck size={20} color="#DC2626" /> Enterprise Healthcare Security
+            <ShieldCheck size={20} color="#DC2626" /> Healthcare Security Standards
           </h3>
           <p style={{ color: '#475569', fontSize: '0.85rem', lineHeight: 1.5, margin: '0 0 20px 0' }}>
             LifeLink operates under strict regulatory safeguards to ensure blood transfusion integrity and patient data privacy.

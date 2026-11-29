@@ -47,6 +47,7 @@ def resolve_coords(city: str, location: str = "") -> tuple:
     return (11.0168, 76.9558)
 
 
+@router.get("", response_model=List[BloodRequestOut], include_in_schema=False)
 @router.get("/", response_model=List[BloodRequestOut])
 def get_emergency_board(
     priority: Optional[str] = Query(None),

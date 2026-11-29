@@ -22,129 +22,148 @@ def register_user(payload: UserRegister, db: Session = Depends(get_db)):
             detail="Role must be one of: donor, hospital, blood_bank"
         )
 
+    # Validate role-specific fields BEFORE touching the database
+    if role == "donor":
+        if not payload.name or not payload.name.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Full name is required.")
+        if not payload.blood_group or not payload.blood_group.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Blood group is required.")
+        valid_bgs = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"]
+        if payload.blood_group.strip().upper() not in valid_bgs:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid blood group. Must be one of: {', '.join(valid_bgs)}"
+            )
+        if not payload.phone or not payload.phone.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Phone number is required.")
+        if not payload.city or not payload.city.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="City is required.")
+
+    elif role == "hospital":
+        if not payload.name or not payload.name.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Hospital name is required.")
+        if not payload.license_number or not payload.license_number.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Official license or registration number is required.")
+        if db.query(Hospital).filter(Hospital.license_number == payload.license_number.strip()).first():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Hospital license number is already registered.")
+        if not payload.phone or not payload.phone.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Contact phone number is required.")
+        if not payload.city or not payload.city.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="City is required.")
+
+    elif role == "blood_bank":
+        if not payload.name or not payload.name.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Blood bank name is required.")
+        if not payload.license_number or not payload.license_number.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Official license number is required.")
+        if db.query(BloodBank).filter(BloodBank.license_number == payload.license_number.strip()).first():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Blood bank license number is already registered.")
+        if not payload.phone or not payload.phone.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Contact phone number is required.")
+        if not payload.city or not payload.city.strip():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="City is required.")
+
     email_clean = payload.email.lower().strip()
     existing = db.query(User).filter(User.email == email_clean).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email address is already registered.")
 
-    hashed_pwd = hash_password(payload.password)
-    user = User(email=email_clean, hashed_password=hashed_pwd, role=role, status="ACTIVE")
-    db.add(user)
-    db.commit()
-    db.refresh(user)
+    # Atomic creation: rollback on any error
+    try:
+        hashed_pwd = hash_password(payload.password)
+        user = User(email=email_clean, hashed_password=hashed_pwd, role=role, status="ACTIVE")
+        db.add(user)
+        db.flush()
 
-    profile_dict = {}
+        profile_dict = {}
 
-    if role == "donor":
-        if not payload.name or not payload.blood_group or not payload.phone or not payload.city:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Donor registration requires name, blood_group, phone, and city."
+        if role == "donor":
+            donor = Donor(
+                user_id=user.id,
+                name=payload.name.strip(),
+                blood_group=payload.blood_group.strip().upper(),
+                age=payload.age,
+                gender=payload.gender,
+                phone=payload.phone.strip(),
+                city=payload.city.strip(),
+                area=payload.area.strip() if payload.area else "",
+                availability="AVAILABLE"
             )
-        donor = Donor(
-            user_id=user.id,
-            name=payload.name.strip(),
-            blood_group=payload.blood_group.strip().upper(),
-            age=payload.age,
-            gender=payload.gender,
-            phone=payload.phone.strip(),
-            city=payload.city.strip(),
-            area=payload.area.strip() if payload.area else "",
-            availability="AVAILABLE"
-        )
-        db.add(donor)
-        db.commit()
-        db.refresh(donor)
-        profile_dict = {
-            "donor_id": donor.id,
-            "name": donor.name,
-            "blood_group": donor.blood_group,
-            "city": donor.city
-        }
+            db.add(donor)
+            db.flush()
+            profile_dict = {
+                "donor_id": donor.id,
+                "name": donor.name,
+                "blood_group": donor.blood_group,
+                "city": donor.city
+            }
 
-    elif role == "hospital":
-        if not payload.name or not payload.license_number or not payload.phone or not payload.city:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Hospital registration requires name, license_number, phone, and city."
+        elif role == "hospital":
+            hospital = Hospital(
+                user_id=user.id,
+                hospital_name=payload.name.strip(),
+                license_number=payload.license_number.strip(),
+                hospital_type=payload.hospital_type or "General Hospital",
+                address=payload.address or "",
+                city=payload.city.strip(),
+                contact_person=payload.contact_person or "",
+                phone=payload.phone.strip(),
+                emergency_contact=payload.emergency_contact or "",
+                verification_status="PENDING"
             )
-        # Check unique license
-        if db.query(Hospital).filter(Hospital.license_number == payload.license_number.strip()).first():
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Hospital license number already registered.")
+            db.add(hospital)
+            db.flush()
 
-        hospital = Hospital(
-            user_id=user.id,
-            hospital_name=payload.name.strip(),
-            license_number=payload.license_number.strip(),
-            hospital_type=payload.hospital_type or "General Hospital",
-            address=payload.address or "",
-            city=payload.city.strip(),
-            contact_person=payload.contact_person or "",
-            phone=payload.phone.strip(),
-            emergency_contact=payload.emergency_contact or "",
-            verification_status="PENDING"  # Verification required
-        )
-        db.add(hospital)
-        db.commit()
-        db.refresh(hospital)
+            # Notify administrators of new pending verification
+            admin_users = db.query(User).filter(User.role == "admin").all()
+            for a in admin_users:
+                db.add(Notification(
+                    user_id=a.id,
+                    title="🏥 New Hospital Verification Request",
+                    message=f"Hospital '{hospital.hospital_name}' (License: {hospital.license_number}) registered and awaits verification."
+                ))
 
-        # Notify admin of new pending verification
-        admin_users = db.query(User).filter(User.role == "admin").all()
-        for a in admin_users:
-            db.add(Notification(
-                user_id=a.id,
-                title="🏥 New Hospital Verification Request",
-                message=f"Hospital '{hospital.hospital_name}' (License: {hospital.license_number}) registered and awaits verification."
-            ))
-        db.commit()
+            profile_dict = {
+                "hospital_id": hospital.id,
+                "hospital_name": hospital.hospital_name,
+                "license_number": hospital.license_number,
+                "verification_status": hospital.verification_status
+            }
 
-        profile_dict = {
-            "hospital_id": hospital.id,
-            "hospital_name": hospital.hospital_name,
-            "license_number": hospital.license_number,
-            "verification_status": hospital.verification_status
-        }
-
-    elif role == "blood_bank":
-        if not payload.name or not payload.license_number or not payload.phone or not payload.city:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Blood bank registration requires name, license_number, phone, and city."
+        elif role == "blood_bank":
+            bb = BloodBank(
+                user_id=user.id,
+                name=payload.name.strip(),
+                license_number=payload.license_number.strip(),
+                address=payload.address or "",
+                city=payload.city.strip(),
+                contact_person=payload.contact_person or "",
+                phone=payload.phone.strip(),
+                verification_status="PENDING"
             )
-        # Check unique license
-        if db.query(BloodBank).filter(BloodBank.license_number == payload.license_number.strip()).first():
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Blood bank license number already registered.")
+            db.add(bb)
+            db.flush()
 
-        bb = BloodBank(
-            user_id=user.id,
-            name=payload.name.strip(),
-            license_number=payload.license_number.strip(),
-            address=payload.address or "",
-            city=payload.city.strip(),
-            contact_person=payload.contact_person or "",
-            phone=payload.phone.strip(),
-            verification_status="PENDING"  # Starts as PENDING for admin review
-        )
-        db.add(bb)
+            # Notify administrators of new pending verification
+            admin_users = db.query(User).filter(User.role == "admin").all()
+            for a in admin_users:
+                db.add(Notification(
+                    user_id=a.id,
+                    title="🩸 New Blood Bank Verification Request",
+                    message=f"Blood Bank '{bb.name}' (License: {bb.license_number}) registered and awaits verification."
+                ))
+
+            profile_dict = {
+                "blood_bank_id": bb.id,
+                "name": bb.name,
+                "city": bb.city,
+                "verification_status": bb.verification_status
+            }
+
         db.commit()
-        db.refresh(bb)
-
-        # Notify admin of new pending verification
-        admin_users = db.query(User).filter(User.role == "admin").all()
-        for a in admin_users:
-            db.add(Notification(
-                user_id=a.id,
-                title="🩸 New Blood Bank Verification Request",
-                message=f"Blood Bank '{bb.name}' (License: {bb.license_number}) registered and awaits verification."
-            ))
-        db.commit()
-
-        profile_dict = {
-            "blood_bank_id": bb.id,
-            "name": bb.name,
-            "city": bb.city,
-            "verification_status": bb.verification_status
-        }
+    except Exception:
+        db.rollback()
+        raise
 
     token_str = create_access_token({"user_id": user.id, "role": user.role, "email": user.email})
     return {

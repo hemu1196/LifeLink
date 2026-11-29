@@ -244,3 +244,65 @@ def test_admin_bootstrap_cli(db):
     assert admin_user.role == "admin"
     assert admin_user.status == "ACTIVE"
     assert verify_password(cli_pass, admin_user.hashed_password) is True
+
+
+def test_atomic_registration_and_validation(client, db):
+    """Verify atomic registration transactions and informative validation error messages."""
+    # 1. Invalid blood group produces clear 422 error
+    bad_bg_email = unique_email("bad_bg")
+    bad_bg_resp = client.post("/api/auth/register", json={
+        "email": bad_bg_email,
+        "password": "Password123!",
+        "role": "donor",
+        "name": "Invalid BG User",
+        "blood_group": "XYZ",
+        "phone": "+91-9876543210",
+        "city": "Coimbatore"
+    })
+    assert bad_bg_resp.status_code == 422
+    assert "Invalid blood group" in bad_bg_resp.json()["detail"]
+
+    # Verify atomic rollback: no orphaned user record
+    orphaned_user = db.query(User).filter(User.email == bad_bg_email).first()
+    assert orphaned_user is None
+
+    # 2. Duplicate email rejection produces clear 400 error
+    valid_email = unique_email("dup_test")
+    valid_payload = {
+        "email": valid_email,
+        "password": "Password123!",
+        "role": "donor",
+        "name": "Valid User",
+        "blood_group": "O+",
+        "phone": "+91-9876543210",
+        "city": "Coimbatore"
+    }
+    first_resp = client.post("/api/auth/register", json=valid_payload)
+    assert first_resp.status_code == 200
+
+    # Second registration with identical email
+    second_resp = client.post("/api/auth/register", json=valid_payload)
+    assert second_resp.status_code == 400
+    assert "Email address is already registered" in second_resp.json()["detail"]
+
+
+def test_cors_preflight_allows_production_origins(client):
+    """Verify CORS preflight handles Vercel production and preview domains cleanly."""
+    origins = [
+        "https://lifelink-theta-sand.vercel.app",
+        "https://lifelink-preview-xyz.vercel.app",
+        "https://lifelink-web.onrender.com",
+    ]
+    for origin in origins:
+        resp = client.options(
+            "/api/auth/register",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            }
+        )
+        assert resp.status_code == 200
+        assert resp.headers.get("access-control-allow-origin") == origin
+        assert resp.headers.get("access-control-allow-credentials") == "true"
+

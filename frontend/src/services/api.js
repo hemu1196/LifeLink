@@ -1,10 +1,23 @@
 import axios from 'axios';
 
-let rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-if (rawBase && !rawBase.startsWith('http://') && !rawBase.startsWith('https://')) {
+// Support both VITE_API_URL and VITE_API_BASE_URL environment variables
+let rawBase = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+
+if (!rawBase) {
+  // If deployed in a production browser environment outside localhost, default to the live Render backend
+  if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    rawBase = 'https://lifelink-62ms.onrender.com';
+  } else {
+    rawBase = 'http://localhost:8000';
+  }
+}
+
+// Clean and normalize API Base URL
+rawBase = rawBase.trim().replace(/\/+$/, '');
+if (!rawBase.startsWith('http://') && !rawBase.startsWith('https://')) {
   rawBase = `https://${rawBase}`;
 }
-const API_BASE_URL = rawBase;
+export const API_BASE_URL = rawBase;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -50,7 +63,7 @@ export const authAPI = {
 export const emergencyBoardAPI = {
   getBoard: (params = {}) => {
     const cleanParams = typeof params === 'string' ? { priority: params } : params;
-    return api.get('/api/emergency-board/', { params: cleanParams });
+    return api.get('/api/emergency-board', { params: cleanParams });
   },
   getMapMarkers: (category = 'ALL') => api.get('/api/emergency-board/map-markers', { params: { category } }),
 };
@@ -109,7 +122,7 @@ export const analyticsAPI = {
 };
 
 export const notificationsAPI = {
-  getNotifications: () => api.get('/api/notifications/'),
+  getNotifications: () => api.get('/api/notifications'),
   markAsRead: (id) => api.put(`/api/notifications/${id}/read`),
   markAllAsRead: () => api.put('/api/notifications/read-all'),
 };

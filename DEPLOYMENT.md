@@ -1,26 +1,31 @@
-# 🚀 LifeLink — Production Deployment Guide for Render
+# 🚀 LifeLink — Production Deployment & Operations Guide
 
-This guide provides step-by-step instructions to deploy the complete **LifeLink** emergency blood management application to **[Render](https://render.com)** using Infrastructure-as-Code via `render.yaml`.
+This guide provides complete instructions for deploying and running **LifeLink** — Smart Blood Donor, Hospital & Emergency Blood Management System.
 
 ---
 
-## 🏗️ Architecture Overview
+## 🌐 Production Environment Overview
 
-The Render Blueprint deploys three interconnected services:
+The application is deployed with a split-cloud architecture:
+- **Production Frontend (Vercel):** [https://lifelink-theta-sand.vercel.app](https://lifelink-theta-sand.vercel.app)
+- **Production Backend (Render):** [https://lifelink-62ms.onrender.com](https://lifelink-62ms.onrender.com)
+- **API Health Check:** [https://lifelink-62ms.onrender.com/health](https://lifelink-62ms.onrender.com/health)
+- **Interactive OpenAPI Documentation:** [https://lifelink-62ms.onrender.com/docs](https://lifelink-62ms.onrender.com/docs)
+- **GitHub Repository:** [https://github.com/hemu1196/LifeLink](https://github.com/hemu1196/LifeLink)
 
 ```
 ┌────────────────────────────────────────────────────────┐
-│  React 18 Frontend SPA (Render Static Site)            │
-│  Service: lifelink-web                                 │
-│  URL: https://lifelink-web.onrender.com                │
+│  React 18 Frontend SPA (Vercel Edge Network)          │
+│  Live URL: https://lifelink-theta-sand.vercel.app      │
+│  Config: vercel.json (SPA rewrite: /* -> /index.html) │
 └──────────────────────────┬─────────────────────────────┘
-                           │ (HTTPS / CORS)
+                           │ (HTTPS REST API / CORS)
 ┌──────────────────────────▼─────────────────────────────┐
 │  FastAPI Backend (Render Web Service)                  │
+│  Live URL: https://lifelink-62ms.onrender.com          │
 │  Service: lifelink-api                                 │
-│  URL: https://lifelink-api.onrender.com                │
 └──────────────────────────┬─────────────────────────────┘
-                           │ (Internal Connection String)
+                           │ (PostgreSQL Connection Pooling)
 ┌──────────────────────────▼─────────────────────────────┐
 │  Managed PostgreSQL 16 (Render Managed Database)       │
 │  Service: lifelink-db                                  │
@@ -30,138 +35,130 @@ The Render Blueprint deploys three interconnected services:
 
 ---
 
-## 📋 Prerequisites
+## 🔑 Crucial Production Environment Variables
 
-1. A **GitHub account** with access to [https://github.com/hemu1196/LifeLink](https://github.com/hemu1196/LifeLink).
-2. A **Render account** ([render.com](https://render.com)). You can sign in using your GitHub account for automatic repository linking.
+### 1. Vercel Frontend Configuration (Project Settings -> Environment Variables)
 
----
+Vite bakes environment variables into the client bundle at build time (`import.meta.env.*`).
 
-## 🛠️ Step-by-Step Deployment Instructions
+| Variable Name | Required Value | Description |
+| :--- | :--- | :--- |
+| `VITE_API_URL` | `https://lifelink-62ms.onrender.com` | Primary API endpoint URL |
+| `VITE_API_BASE_URL` | `https://lifelink-62ms.onrender.com` | Fallback API endpoint variable |
 
-### Step 1: Connect GitHub to Render
-1. Log in to the [Render Dashboard](https://dashboard.render.com).
-2. If prompted, authorize Render to access your GitHub repositories. Ensure `hemu1196/LifeLink` is accessible.
-
----
-
-### Step 2: Create a Blueprint Instance
-1. In the top-right corner of the Render Dashboard, click **New +** and select **Blueprint**.
-2. Select the repository: **`hemu1196/LifeLink`**.
-3. Choose the branch: **`main`**.
-4. Click **Connect**.
-5. Render will automatically parse the `render.yaml` configuration in the root directory.
-
----
-
-### Step 3: Review the Blueprint Specification
-Render will display the plan for creating the 3 services:
-- **`lifelink-db`**: Managed PostgreSQL Database.
-- **`lifelink-api`**: Python Web Service running FastAPI.
-- **`lifelink-web`**: Static Site hosting the compiled React Vite application.
-
-Click **Apply** to begin provisioning.
-
----
-
-### Step 4: Database Storage & Plan Considerations
 > [!NOTE]
-> - **Free Tier Plan**: Render's free PostgreSQL tier provides 1 GB of storage and is free for 30 days. After 30 days, Render requires upgrading to a paid database tier or recreating the instance.
-> - **Production Starter Plan ($7/month)**: Recommended for permanent healthcare deployments. Includes persistent SSD storage, automated daily backups, and zero downtime maintenance.
+> `frontend/src/services/api.js` has built-in smart resolution:
+> 1. It checks `import.meta.env.VITE_API_URL`
+> 2. It checks `import.meta.env.VITE_API_BASE_URL`
+> 3. If running in a remote non-localhost browser, it automatically falls back to `https://lifelink-62ms.onrender.com`
+> 4. It strips any accidental trailing slashes (e.g. `https://api.../` becomes `https://api...`) and enforces `https://`.
+
+### 2. Render Backend Configuration (Service `lifelink-api` -> Environment)
+
+| Variable Name | Required Value | Description |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | *(Render internal database connection string)* | Provided automatically by `lifelink-db` |
+| `ENVIRONMENT` | `production` | Production mode |
+| `SECRET_KEY` | *(Strong cryptographically random 256-bit string)* | Signs JWT session tokens |
+| `ALGORITHM` | `HS256` | JWT signing algorithm |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | `1440` | Session expiration (24 hours) |
+| `FRONTEND_URL` | `https://lifelink-theta-sand.vercel.app` | Primary frontend domain |
+| `CORS_ORIGINS` | `https://lifelink-theta-sand.vercel.app,https://lifelink-web.onrender.com,http://localhost:3000,http://localhost:5173` | Comma-separated allowed origins |
+| `INITIAL_ADMIN_EMAIL` | `admin@lifelink.com` | Initial administrator email |
+| `INITIAL_ADMIN_PASSWORD` | *(Secure custom password)* | Admin bootstrap password |
+
+> [!IMPORTANT]
+> **CORS Regex Support:** The backend `main.py` explicitly supports `allow_origin_regex=r"^https:\/\/(.*\.)?(vercel\.app|onrender\.com)$"` alongside `CORS_ORIGINS`. This prevents preflight rejection across all Vercel production and branch preview URLs.
 
 ---
 
-### Step 5: Automatic Build & Migration Execution
-Render will execute the services in dependency order:
-1. **`lifelink-db`** spins up and provides a secure internal connection string.
-2. **`lifelink-api`** runs:
+## 🗄️ Database Tier & Persistence (Render PostgreSQL)
+
+> [!WARNING]
+> - **Render Free Tier Limitations:** Free Render PostgreSQL instances expire automatically after **30 days**. Once expired, the database instance is suspended, causing HTTP 500 database connection errors on the live site.
+> - **Recommended Production Solution:** Upgrade the database instance in Render to the **Starter Plan ($7/month)**:
+>   - Permanent persistent SSD storage (no 30-day expiration).
+>   - Automated daily backups.
+>   - Continuous replication and zero-downtime maintenance.
+
+---
+
+## 🛠️ Step-by-Step Deployment & Syncing Instructions
+
+### Step 1: Deploy Backend Updates to Render
+1. Push all code to the `main` branch on GitHub:
+   ```bash
+   git push origin main
+   ```
+2. In the [Render Dashboard](https://dashboard.render.com):
+   - Navigate to the **`lifelink-api`** service.
+   - Go to **Environment**:
+     - Verify `CORS_ORIGINS` contains `https://lifelink-theta-sand.vercel.app`.
+     - Verify `FRONTEND_URL` is set to `https://lifelink-theta-sand.vercel.app`.
+   - Click **Manual Deploy** -> **Deploy latest commit** (or let auto-deploy trigger).
+3. The build command will execute:
    ```bash
    pip install --upgrade pip && pip install -r requirements.txt && alembic upgrade head
    ```
-   All 11 relational tables and `alembic_version` are automatically applied to the fresh PostgreSQL database.
-3. **`lifelink-web`** runs:
-   ```bash
-   npm ci && npm run build
-   ```
-   and serves `dist/` with client-side SPA routing (`/* -> /index.html`).
+
+### Step 2: Redeploy Frontend on Vercel
+1. In the [Vercel Dashboard](https://vercel.com):
+   - Open the **`lifelink`** project.
+   - Go to **Settings** -> **Environment Variables**.
+   - Add/verify:
+     - `VITE_API_URL` = `https://lifelink-62ms.onrender.com`
+     - `VITE_API_BASE_URL` = `https://lifelink-62ms.onrender.com`
+   - Navigate to **Deployments** -> Click the three dots on the latest deployment -> **Redeploy**.
+   - This ensures Vite compiles the latest production API URL into the production assets.
+
+### Step 3: SPA Routing Verification (`vercel.json`)
+LifeLink uses client-side routing with React Router. To prevent HTTP 404 errors when users refresh or directly load deep routes (e.g., `/register`, `/emergency-board`, `/map`, `/donor/dashboard`), `vercel.json` provides rewrite rules:
+```json
+{
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+```
 
 ---
 
-### Step 6: Environment Variables & Security Secrets
-The Blueprint securely handles all sensitive credentials automatically:
+## 👤 Admin Account Bootstrap
 
-| Environment Variable | Service | Origin / Generation | Description |
-| :--- | :--- | :--- | :--- |
-| `DATABASE_URL` | `lifelink-api` | `fromDatabase: lifelink-db` | Internal connection string |
-| `SECRET_KEY` | `lifelink-api` | `generateValue: true` | Cryptographically random 256-bit JWT secret |
-| `ALGORITHM` | `lifelink-api` | `HS256` | JWT signing algorithm |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `lifelink-api` | `1440` | Session lifetime (24 hours) |
-| `INITIAL_ADMIN_EMAIL` | `lifelink-api` | `admin@lifelink.com` | Default admin email |
-| `INITIAL_ADMIN_PASSWORD` | `lifelink-api` | `generateValue: true` | Auto-generated secure Argon2id password |
-| `CORS_ORIGINS` | `lifelink-api` | Configured | Allowed frontend origins |
-| `VITE_API_BASE_URL` | `lifelink-web` | `fromService: lifelink-api` | Injected backend host |
+If you need to bootstrap or reset the administrator account in production:
 
----
-
-### Step 7: Bootstrap the Initial Administrator Account
-
-Once the backend is live, you can bootstrap the administrator account using either of two methods:
-
-#### Method A: Using Render Shell (Recommended)
-1. In the Render Dashboard, navigate to **`lifelink-api`**.
-2. Click on the **Shell** tab.
-3. Run the secure interactive CLI tool:
+### Option A: Using Render Web Shell
+1. In the Render Dashboard, open **`lifelink-api`** -> **Shell**.
+2. Run the secure interactive CLI:
    ```bash
-   python3 -m app.cli create-admin --email your_email@domain.com
+   python3 -m app.cli create-admin --email admin@lifelink.com
    ```
-4. Enter your secure password when prompted. The account is created with Argon2id cryptographic hashing.
+3. Enter your desired password when prompted. The account is created with Argon2id cryptographic hashing.
 
-#### Method B: Using Auto-Generated Blueprint Credentials
-1. In the Render Dashboard, open **`lifelink-api`** -> **Environment**.
-2. Locate the generated value for `INITIAL_ADMIN_PASSWORD`.
-3. Open the **Shell** tab and run:
+### Option B: Automated Bootstrap from Environment Variables
+1. Ensure `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` are configured in Render Environment.
+2. In the Render Shell, run:
    ```bash
    python3 -m app.cli bootstrap-admin
    ```
-4. Sign in at `https://lifelink-web.onrender.com/login` using the Admin tab with `admin@lifelink.com` and the generated password. Immediately update your password.
+3. Sign in at `https://lifelink-theta-sand.vercel.app/login` via the **Admin Portal** tab.
 
 ---
 
-### Step 8: Verify the Live Deployment
+## 🧪 Automated Verification Suite
 
-1. **Verify Backend Health:**
-   Visit: `https://<your-api-url>.onrender.com/health`
-   Expected response:
-   ```json
-   {
-     "status": "healthy",
-     "database": "healthy",
-     "environment": "production"
-   }
-   ```
+Run all local verification tests before deploying any new changes:
 
-2. **Verify Interactive API Documentation:**
-   Visit: `https://<your-api-url>.onrender.com/docs`
+```bash
+# 1. Run all 18 FastAPI backend security, transaction & business logic tests
+./run_tests.sh
 
-3. **Verify Frontend Application:**
-   Visit: `https://<your-web-url>.onrender.com`
-   - Test the Live Emergency Board.
-   - Test the Geographic Map view (`/map`).
-   - Register a volunteer donor account.
-   - Register a hospital account (verifies `PENDING` state).
-   - Log in as Admin to verify the hospital.
+# 2. Compile frontend production bundle
+cd frontend && npm run build && cd ..
 
----
-
-### Step 9: Post-Deployment Custom Domain & CORS (Optional)
-If you bind custom domains (e.g. `api.lifelink.org` and `lifelink.org`):
-1. In `lifelink-api` settings, add your custom domain to `CORS_ORIGINS`.
-2. In `lifelink-web` settings, update `VITE_API_BASE_URL` to point to `https://api.lifelink.org`.
-3. Trigger a manual deploy of `lifelink-web` so Vite compiles with the new API endpoint.
-
----
-
-### Step 10: Update Repository README
-Once live, update the top section of `README.md` with your live verified deployment URLs:
-- **Web Application:** `https://<your-app>.onrender.com`
-- **API Health Check:** `https://<your-api>.onrender.com/health`
+# 3. Run Playwright browser end-to-end suite
+python3 tests/test_browser_e2e.py
+```

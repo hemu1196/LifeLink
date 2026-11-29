@@ -77,7 +77,7 @@ export const LegalModal = ({ isOpen, onClose, type }) => {
                 Donor personal contact details (phone numbers, full names) are never exposed to the public. Contact information is transmitted exclusively to the verified hospital staff that published the emergency request, and only after the donor explicitly clicks "I Can Donate".
               </p>
 
-              <h4 style={{ color: '#0F172A', marginTop: '16px', marginBottom: '8px' }}>3. Enterprise Security & Encryption</h4>
+              <h4 style={{ color: '#0F172A', marginTop: '16px', marginBottom: '8px' }}>3. Security & Cryptographic Hashing</h4>
               <p>
                 All passwords are encrypted with the Argon2id memory-hard hashing standard. System authentication is governed by JSON Web Tokens with ephemeral signatures. All database communication with PostgreSQL is protected via TLS in transit.
               </p>
@@ -96,9 +96,9 @@ export const LegalModal = ({ isOpen, onClose, type }) => {
                 LifeLink is an emergency blood coordination infrastructure platform that bridges voluntary donors, verified hospitals, and licensed blood banks. LifeLink does not store, process, or sell human blood or blood components directly.
               </p>
 
-              <h4 style={{ color: '#0F172A', marginTop: '16px', marginBottom: '8px' }}>2. Medical Disclaimer</h4>
+              <h4 style={{ color: '#0F172A', marginTop: '16px', marginBottom: '8px' }}>2. Medical & Clinical Disclaimer</h4>
               <p>
-                Compatibility algorithms (ABO/Rh cellular and plasma matrices) and donation interval calculations are provided for logistical screening only. All blood transfusions, pre-donation medical examinations, cross-matching, and safety screenings remain the sole legal responsibility of the administering hospital or blood bank.
+                Compatibility algorithms (ABO/Rh cellular and plasma matrices) and donation interval calculations are provided for logistical screening only. All blood transfusions, pre-donation medical examinations, infectious disease tests, cross-matching, and clinical safety determinations remain the sole legal responsibility of the administering hospital or blood bank. Final donor eligibility and transfusion compatibility must be determined by qualified medical professionals.
               </p>
 
               <h4 style={{ color: '#0F172A', marginTop: '16px', marginBottom: '8px' }}>3. Voluntary Non-Remunerated Donation</h4>

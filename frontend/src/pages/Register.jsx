@@ -3,6 +3,24 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AlertCircle, CheckCircle, ShieldCheck } from 'lucide-react';
 
+const extractErrorMessage = (err) => {
+  if (!err.response) {
+    if (err.message && (err.message.includes('Network Error') || err.message.includes('CORS'))) {
+      return 'Unable to reach the LifeLink backend service. Please check network connectivity or backend availability.';
+    }
+    return err.message || 'Network connection failed. Please check your internet connection.';
+  }
+  const detail = err.response.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d.msg || d.message || JSON.stringify(d)).join(', ');
+  }
+  if (typeof detail === 'object' && detail !== null) {
+    return detail.message || JSON.stringify(detail);
+  }
+  return 'Registration failed. Please check your input fields and try again.';
+};
+
 export const Register = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -54,7 +72,7 @@ export const Register = () => {
       else if (res.role === 'blood_bank') navigate('/blood-bank/dashboard');
       else navigate('/');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Registration failed. Please check your inputs.');
+      setError(extractErrorMessage(err));
     } finally {
       setSubmitting(false);
     }

@@ -17,10 +17,11 @@ app = FastAPI(
     version="2.0.0"
 )
 
-# Configure CORS Middleware with explicit allowed origins
+# Configure CORS Middleware with explicit allowed origins and Vercel/Render domains
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=r"^https:\/\/(.*\.)?(vercel\.app|onrender\.com)$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
     allow_headers=["*"],
