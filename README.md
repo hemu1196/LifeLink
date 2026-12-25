@@ -96,11 +96,11 @@ Open `http://localhost:5173`.
 
 ## Testing
 
-The backend test suite in `backend/tests/` contains 4 files covering security, business logic, CORS, duplicate `/api` prefix normalization, and an 18-step E2E lifecycle:
-- `test_phase1_security.py`
-- `test_phase2_business_logic.py`
-- `test_e2e_full_lifecycle.py`
-- `conftest.py`
+The backend test suite in `backend/tests/` contains **20 `def test_` functions** across 3 test modules covering security, business logic, CORS, duplicate `/api` prefix normalization, and an 18-step lifecycle, plus a browser Playwright suite in `tests/test_browser_e2e.py`:
+- `backend/tests/test_phase1_security.py`
+- `backend/tests/test_phase2_business_logic.py`
+- `backend/tests/test_e2e_full_lifecycle.py`
+- `tests/test_browser_e2e.py` (Playwright)
 
 Run locally with your backend virtualenv active:
 ```bash
@@ -110,12 +110,11 @@ Frontend build check:
 ```bash
 cd frontend && npm run build
 ```
-*Note: Backend pytest execution requires the project virtualenv and PostgreSQL configuration and was not re-run inside this documentation audit environment.*
+*Note: GitHub Actions CI (`.github/workflows/ci.yml`) runs backend pytest against a PostgreSQL 16 service container and verifies the Vite frontend build.*
 
 ## Limitations
 
-- `legacy_streamlit/` retains an earlier Streamlit prototype alongside the active React + FastAPI app.
-- No GitHub Actions CI workflow is currently configured.
+- `legacy_streamlit/` retains an earlier deprecated Streamlit prototype alongside the active React + FastAPI app.
 - Hosted free-tier backend services may spin down on idle periods.
 
 ## Author
